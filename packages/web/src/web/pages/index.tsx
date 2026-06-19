@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { Globe, Menu, X, ChevronDown, Monitor, Palette, Share2, Check, Star, ArrowRight, Phone, Mail, MapPin, Instagram, Facebook, Twitter, Linkedin, ChevronLeft, ChevronRight, Zap, Award, Users, TrendingUp } from 'lucide-react';
+import { Globe, Menu, X, ChevronDown, Monitor, Palette, Share2, Check, Star, ArrowRight, Phone, Mail, MapPin, Instagram, Facebook, ChevronLeft, ChevronRight, Zap, Award, Users, TrendingUp, MessageCircle } from 'lucide-react';
 import { translations, Lang } from '../lib/i18n';
 
 // ─── Scroll Reveal Hook ────────────────────────────────────────────────────────
@@ -431,15 +431,7 @@ function Portfolio({ lang }: { lang: Lang }) {
   const t = translations[lang].portfolio;
   useReveal();
   const [active, setActive] = useState(0);
-
-  const gradients = [
-    'linear-gradient(135deg, #FF6B00 0%, #1a0a00 100%)',
-    'linear-gradient(135deg, #FFB830 0%, #1a1000 100%)',
-    'linear-gradient(135deg, #FF8C3A 0%, #150800 100%)',
-    'linear-gradient(135deg, #FF6B00 0%, #0d0d0d 60%)',
-    'linear-gradient(135deg, #FFB830 0%, #0d0d0d 60%)',
-    'linear-gradient(135deg, #FF4500 0%, #0d0d0d 60%)',
-  ];
+  const [selected, setSelected] = useState<null | typeof t.items[0]>(null);
 
   const filtered = active === 0
     ? t.items
@@ -473,31 +465,65 @@ function Portfolio({ lang }: { lang: Lang }) {
         {/* Grid */}
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
           {filtered.map((item, i) => (
-            <div key={i} className="card-hover reveal group rounded-2xl overflow-hidden border border-gray-800 cursor-pointer"
-              style={{ animationDelay: `${i * 0.1}s` }}>
+            <div
+              key={i}
+              className="card-hover reveal group rounded-2xl overflow-hidden border border-gray-800 cursor-pointer"
+              style={{ animationDelay: `${i * 0.1}s` }}
+              onClick={() => setSelected(item)}
+            >
               {/* Thumbnail */}
-              <div className="h-52 flex items-center justify-center relative overflow-hidden" style={{ background: gradients[i % gradients.length] }}>
-                <div className="text-center">
-                  <div className="text-white opacity-20 mb-2" style={{ fontFamily: 'Bebas Neue', fontSize: '4rem' }}>
-                    {item.cat === 'Web' ? 'WEB' : item.cat === 'Logo' ? 'LOGO' : 'SMM'}
-                  </div>
-                </div>
+              <div className="h-52 relative overflow-hidden bg-gray-900">
+                <img
+                  src={(item as any).img}
+                  alt={item.title}
+                  className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                />
                 {/* Hover overlay */}
-                <div className="absolute inset-0 bg-black/60 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                  <span className="text-white font-semibold text-sm px-6 py-3 rounded-full border border-white/40 hover:bg-white hover:text-black transition-all">
-                    {t.cta}
+                <div className="absolute inset-0 bg-black/60 flex flex-col items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity gap-3">
+                  <span className="text-white font-bold text-sm px-5 py-2.5 rounded-full border border-white/50 hover:bg-white hover:text-black transition-all">
+                    {t.cta} →
                   </span>
+                  <span className="text-orange-400 font-bold text-sm">{(item as any).result}</span>
                 </div>
               </div>
 
-              <div className="p-5 bg-gray-900">
+              <div className="p-5" style={{ background: '#111111' }}>
                 <span className="text-xs font-semibold text-orange-400 tracking-widest uppercase">{item.tag}</span>
-                <h3 className="text-white font-bold text-lg mt-1">{item.title}</h3>
+                <h3 className="text-white font-bold text-lg mt-1 mb-2">{item.title}</h3>
+                <p className="text-gray-500 text-sm line-clamp-2">{(item as any).desc}</p>
+                <div className="mt-3 flex items-center gap-2">
+                  <div className="w-1.5 h-1.5 rounded-full bg-green-400" />
+                  <span className="text-green-400 text-xs font-semibold">{(item as any).result}</span>
+                </div>
               </div>
             </div>
           ))}
         </div>
       </div>
+
+      {/* Project detail modal */}
+      {selected && (
+        <div className="modal-overlay" onClick={() => setSelected(null)}>
+          <div className="modal-box max-w-2xl" onClick={e => e.stopPropagation()} style={{ padding: 0, overflow: 'hidden' }}>
+            <img src={(selected as any).img} alt={selected.title} className="w-full h-64 object-cover" />
+            <div className="p-8">
+              <button onClick={() => setSelected(null)} className="absolute top-4 right-4 w-9 h-9 rounded-full bg-black/50 flex items-center justify-center text-white hover:bg-black transition-colors">
+                <X size={16} />
+              </button>
+              <span className="tag-badge mb-4 block">{selected.tag}</span>
+              <h3 className="text-white mb-2" style={{ fontFamily: 'Bebas Neue', fontSize: '2.2rem' }}>{selected.title}</h3>
+              <p className="text-gray-400 leading-relaxed mb-6">{(selected as any).desc}</p>
+              <div className="flex items-center gap-3 p-4 rounded-xl" style={{ background: 'rgba(255,107,0,0.08)', border: '1px solid rgba(255,107,0,0.2)' }}>
+                <TrendingUp size={20} style={{ color: '#FF6B00' }} />
+                <div>
+                  <div className="text-xs text-gray-500 uppercase tracking-wider font-semibold">Resultado</div>
+                  <div className="text-orange-400 font-bold">{(selected as any).result}</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 }
@@ -611,9 +637,19 @@ function Contact({ lang, onSuccess }: { lang: Lang; onSuccess: () => void }) {
   const t = translations[lang].contact;
   useReveal();
   const [form, setForm] = useState({ name: '', email: '', service: '', message: '' });
+  const [sending, setSending] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setSending(true);
+    try {
+      await fetch('/api/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(form),
+      });
+    } catch {}
+    setSending(false);
     onSuccess();
     setForm({ name: '', email: '', service: '', message: '' });
   };
@@ -674,8 +710,8 @@ function Contact({ lang, onSuccess }: { lang: Lang; onSuccess: () => void }) {
                 onChange={e => setForm({ ...form, message: e.target.value })}
                 required
               />
-              <button type="submit" className="btn-primary w-full flex items-center justify-center gap-2 text-base">
-                {t.send} <ArrowRight size={18} />
+              <button type="submit" disabled={sending} className="btn-primary w-full flex items-center justify-center gap-2 text-base" style={{ opacity: sending ? 0.7 : 1 }}>
+                {sending ? '...' : <>{t.send} <ArrowRight size={18} /></>}
               </button>
             </form>
           </div>
@@ -710,10 +746,8 @@ function Contact({ lang, onSuccess }: { lang: Lang; onSuccess: () => void }) {
             <div>
               <div className="flex gap-3 mt-4">
                 {[
-                  { Icon: Instagram, href: '#' },
-                  { Icon: Facebook, href: '#' },
-                  { Icon: Twitter, href: '#' },
-                  { Icon: Linkedin, href: '#' },
+                  { Icon: Instagram, href: 'https://instagram.com' },
+                  { Icon: Facebook, href: 'https://facebook.com' },
                 ].map(({ Icon, href }, i) => (
                   <a key={i} href={href} className="w-11 h-11 rounded-xl border border-gray-700 flex items-center justify-center text-gray-400 hover:border-orange-500 hover:text-orange-500 transition-all hover:scale-110">
                     <Icon size={18} />
@@ -786,7 +820,7 @@ function Footer({ lang }: { lang: Lang }) {
         <div className="border-t border-gray-800 mt-12 pt-8 flex flex-col md:flex-row justify-between items-center gap-4">
           <p className="text-gray-600 text-sm">{t.rights}</p>
           <div className="flex gap-3">
-            {[Instagram, Facebook, Twitter, Linkedin].map((Icon, i) => (
+            {[Instagram, Facebook].map((Icon, i) => (
               <a key={i} href="#" className="w-9 h-9 rounded-lg border border-gray-800 flex items-center justify-center text-gray-500 hover:border-orange-500 hover:text-orange-500 transition-all">
                 <Icon size={15} />
               </a>
@@ -824,9 +858,19 @@ function WelcomePopup({ lang, onClose, onQuote }: { lang: Lang; onClose: () => v
 function QuotePopup({ lang, onClose, onSuccess }: { lang: Lang; onClose: () => void; onSuccess: () => void }) {
   const t = translations[lang].popup.quote;
   const [form, setForm] = useState({ name: '', email: '', service: '', message: '' });
+  const [sending, setSending] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setSending(true);
+    try {
+      await fetch('/api/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(form),
+      });
+    } catch {}
+    setSending(false);
     onClose();
     onSuccess();
   };
@@ -847,7 +891,7 @@ function QuotePopup({ lang, onClose, onSuccess }: { lang: Lang; onClose: () => v
           </select>
           <textarea rows={4} placeholder={t.message} value={form.message} onChange={e => setForm({...form, message: e.target.value})} required />
           <div className="flex gap-3">
-            <button type="submit" className="btn-primary flex-1">{t.send}</button>
+            <button type="submit" disabled={sending} className="btn-primary flex-1" style={{ opacity: sending ? 0.7 : 1 }}>{sending ? '...' : t.send}</button>
             <button type="button" onClick={onClose} className="btn-outline flex-1">{t.cancel}</button>
           </div>
         </form>
@@ -904,6 +948,37 @@ export default function IndexPage() {
       {showWelcome && <WelcomePopup lang={lang} onClose={() => setShowWelcome(false)} onQuote={openQuote} />}
       {showQuote && <QuotePopup lang={lang} onClose={() => setShowQuote(false)} onSuccess={handleSuccess} />}
       {showSuccess && <SuccessPopup lang={lang} onClose={() => setShowSuccess(false)} />}
+
+      {/* WhatsApp flotante */}
+      <a
+        href="https://wa.me/15146165186"
+        target="_blank"
+        rel="noopener noreferrer"
+        className="group"
+        style={{
+          position: 'fixed',
+          bottom: '28px',
+          right: '28px',
+          zIndex: 9999,
+          width: '60px',
+          height: '60px',
+          borderRadius: '50%',
+          background: '#25D366',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          boxShadow: '0 4px 24px rgba(37,211,102,0.5)',
+          transition: 'transform 0.2s, box-shadow 0.2s',
+          textDecoration: 'none',
+        }}
+        onMouseEnter={e => { (e.currentTarget as HTMLAnchorElement).style.transform = 'scale(1.1)'; (e.currentTarget as HTMLAnchorElement).style.boxShadow = '0 6px 32px rgba(37,211,102,0.7)'; }}
+        onMouseLeave={e => { (e.currentTarget as HTMLAnchorElement).style.transform = 'scale(1)'; (e.currentTarget as HTMLAnchorElement).style.boxShadow = '0 4px 24px rgba(37,211,102,0.5)'; }}
+      >
+        <svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M16 2C8.268 2 2 8.268 2 16c0 2.478.675 4.797 1.85 6.784L2 30l7.42-1.82A13.94 13.94 0 0016 30c7.732 0 14-6.268 14-14S23.732 2 16 2z" fill="white"/>
+          <path d="M23.5 19.8c-.3-.15-1.77-.87-2.04-.97-.28-.1-.48-.15-.68.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.47-.89-.79-1.48-1.76-1.66-2.06-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.07-.15-.68-1.63-.93-2.23-.24-.58-.49-.5-.68-.51-.17-.01-.37-.01-.57-.01-.2 0-.52.07-.8.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.22 3.08c.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.69.63.71.23 1.36.2 1.87.12.57-.09 1.77-.72 2.02-1.42.25-.7.25-1.3.17-1.42-.07-.12-.27-.2-.57-.35z" fill="#25D366"/>
+        </svg>
+      </a>
     </div>
   );
 }
